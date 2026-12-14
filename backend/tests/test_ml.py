@@ -17,6 +17,10 @@ TASK_LABELS = {
 needs_artifacts = pytest.mark.skipif(
     not (ARTIFACTS_DIR / "metrics.json").exists(), reason="run `python -m ml_training.train` first"
 )
+# The public release ships metrics/metadata but not the model binaries.
+needs_models = pytest.mark.skipif(
+    not (ARTIFACTS_DIR / "category.joblib").exists(), reason="model binaries not installed (train them locally)"
+)
 
 
 # ---------- preprocessing (no artifacts needed) ----------
@@ -44,7 +48,7 @@ def test_dedup_key_collapses_trivial_variants():
 
 
 # ---------- trained artifacts ----------
-@needs_artifacts
+@needs_models
 @pytest.mark.parametrize("task", ["category", "priority", "sentiment"])
 def test_model_predicts_known_labels_with_probabilities(task):
     model = joblib.load(ARTIFACTS_DIR / f"{task}.joblib")

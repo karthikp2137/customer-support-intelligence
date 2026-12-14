@@ -1,4 +1,5 @@
-# Full stack: PostgreSQL + FastAPI backend (with the trained models) + nginx-served React frontend.
+# Full stack: PostgreSQL + FastAPI backend + nginx-served React frontend.
+# Runs without trained models (ML recommendations reported as unavailable); see README for training them.
 #   copy .env.example .env   (then set real secrets)
 #   docker compose up --build -d
 #   open http://localhost:8080
@@ -38,7 +39,7 @@ services:
     depends_on:
       db:
         condition: service_healthy
-    # Models are baked into the image. To use other artifacts without rebuilding, uncomment:
+    # Any locally trained models are baked into the image. To use other artifacts without rebuilding, uncomment:
     # volumes:
     #   - ./backend/artifacts:/app/artifacts:ro
     restart: unless-stopped

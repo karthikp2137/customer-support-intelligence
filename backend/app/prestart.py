@@ -6,7 +6,6 @@ Migrations run under a PostgreSQL advisory lock, so several backend replicas sta
 the same migration twice. `alembic upgrade head` is idempotent: an up-to-date database is left as it is.
 """
 
-import hashlib
 import logging
 import os
 import sys
@@ -19,6 +18,7 @@ from sqlalchemy import create_engine, text
 from sqlalchemy.exc import OperationalError
 
 from app.config import BACKEND_DIR, get_settings
+from app.ml.artifacts import ArtifactStatus, verify_artifacts
 
 log = logging.getLogger("prestart")
 MIGRATION_LOCK_ID = 7_302_114  # arbitrary, constant advisory-lock key for this app
@@ -57,27 +57,17 @@ def migrate(url: str) -> None:
     engine.dispose()
 
 
-def check_artifacts(directory: Path) -> bool:
-    """Compare artifacts with SHA256SUMS. A mismatch is logged loudly; the API still starts (models are optional)."""
-    sums = directory / "SHA256SUMS"
-    if not sums.exists():
-        log.warning("no %s; skipping artifact checksum verification", sums)
-        return False
-    ok = True
-    for line in sums.read_text(encoding="utf-8").splitlines():
-        if not line.strip():
-            continue
-        digest, name = line.split(maxsplit=1)
-        path = directory / name.strip().lstrip("*")
-        if not path.exists():
-            log.warning("artifact missing: %s (ML recommendations will be unavailable)", path.name)
-            ok = False
-        elif hashlib.sha256(path.read_bytes()).hexdigest() != digest:
-            log.error("artifact checksum mismatch: %s; these are not the evaluated models", path.name)
-            ok = False
-    if ok:
+def check_artifacts(directory: Path) -> ArtifactStatus:
+    """Report the model-artifact state. Missing models are allowed (the API runs without ML); supplied models
+    are loaded only if they match SHA256SUMS. The API applies the same check when it loads them."""
+    status = verify_artifacts(directory)
+    if status.state == "verified":
         log.info("model artifacts match SHA256SUMS")
-    return ok
+    elif status.state == "not_supplied":
+        log.warning("ML predictions unavailable: %s", status.detail)
+    else:
+        log.error("ML predictions unavailable: %s", status.detail)
+    return status
 
 
 def main(argv: list[str]) -> None:

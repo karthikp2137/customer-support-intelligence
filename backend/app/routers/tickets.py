@@ -199,7 +199,7 @@ def update_ticket(ticket_id: int, payload: TicketUpdate, user: StaffUser, db: Db
 def repredict(ticket_id: int, user: StaffUser, db: DbSession, predictor: OptionalPredictor) -> TicketOut:
     """Re-run the current models (e.g. after a model update). Final agent-set values are untouched."""
     if predictor is None:
-        raise HTTPException(status_code=503, detail="ML models are not loaded")
+        raise HTTPException(status_code=503, detail="ML recommendations are unavailable: models are not loaded")
     ticket = get_visible_ticket(db, ticket_id, user)
     apply_predictions(ticket, predictor)
     if ticket.predicted_at is None:

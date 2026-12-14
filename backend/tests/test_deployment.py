@@ -1,9 +1,7 @@
 """Phase 6: things a deployment relies on: pinned ML versions, artifact integrity, repeatable migrations."""
 
-import hashlib
 import json
 import re
-import shutil
 from importlib.metadata import version
 from pathlib import Path
 
@@ -14,7 +12,17 @@ from alembic.script import ScriptDirectory
 from sqlalchemy import create_engine, inspect, text
 
 from app.config import get_settings
-from app.prestart import check_artifacts, migrate
+from app.main import app
+from app.ml.artifacts import (
+    CHECKSUM_FILE,
+    REQUIRED_FILES,
+    SUPPORT_FILES,
+    read_checksums,
+    sha256_file,
+    verify_artifacts,
+)
+from app.ml.predictor import load_models
+from app.prestart import migrate
 
 from .conftest import BACKEND_DIR, TEST_DATABASE_URL
 
@@ -47,23 +55,91 @@ def test_ml_pins_match_the_versions_the_models_were_trained_with():
     assert _pins("requirements-ml.txt")["pandas"] == meta["pandas"]
 
 
-@needs_artifacts
-def test_artifacts_match_recorded_checksums(tmp_path):
-    assert check_artifacts(ARTIFACTS)
-    for f in ARTIFACTS.iterdir():
-        shutil.copy(f, tmp_path / f.name)
-    (tmp_path / "thresholds.json").write_text("{}", encoding="utf-8")
-    assert not check_artifacts(tmp_path)  # a modified file is detected
-    (tmp_path / "category.joblib").unlink()
-    assert not check_artifacts(tmp_path)  # so is a missing one
+# ---------- model artifacts: optional, but strictly verified when supplied ----------
+def _fake_artifacts(directory: Path, *, sums: bool = True) -> None:
+    """Placeholder bytes (not real models) with a matching SHA256SUMS, for exercising verification only."""
+    for name in REQUIRED_FILES:
+        (directory / name).write_bytes(f"placeholder {name}".encode())
+    if sums:
+        lines = [f"{sha256_file(directory / f)} *{f}" for f in REQUIRED_FILES]
+        (directory / CHECKSUM_FILE).write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
-def test_checksum_file_lists_every_model_file():
-    listed = {line.split(maxsplit=1)[1].lstrip("*") for line in (ARTIFACTS / "SHA256SUMS").read_text().splitlines()}
-    assert {"category.joblib", "priority.joblib", "sentiment.joblib", "metadata.json", "thresholds.json"} <= listed
-    for line in (ARTIFACTS / "SHA256SUMS").read_text().splitlines():
-        digest, name = line.split(maxsplit=1)
-        assert len(digest) == 64 and hashlib.sha256((ARTIFACTS / name.lstrip("*")).read_bytes()).hexdigest() == digest
+def test_no_model_binaries_is_a_supported_state(tmp_path):
+    assert verify_artifacts(tmp_path).state == "not_supplied"  # empty directory
+    for name in SUPPORT_FILES:  # the public release ships these, but no binaries
+        (tmp_path / name).write_text("{}", encoding="utf-8")
+    status = verify_artifacts(tmp_path)
+    assert status.state == "not_supplied" and not status.usable and "unavailable" in status.detail
+    predictor, status = load_models(tmp_path)
+    assert predictor is None and status.state == "not_supplied"
+
+
+def test_supplied_models_are_verified_strictly(tmp_path):
+    _fake_artifacts(tmp_path)
+    assert verify_artifacts(tmp_path).state == "verified"
+
+    (tmp_path / "thresholds.json").write_bytes(b"tampered")
+    status = verify_artifacts(tmp_path)
+    assert status.state == "invalid" and "mismatch" in status.detail and "thresholds.json" in status.detail
+
+    _fake_artifacts(tmp_path)
+    (tmp_path / "priority.joblib").unlink()
+    assert verify_artifacts(tmp_path).state == "invalid"  # incomplete set
+
+    _fake_artifacts(tmp_path)
+    (tmp_path / CHECKSUM_FILE).unlink()
+    status = verify_artifacts(tmp_path)
+    assert status.state == "invalid" and "unverified" in status.detail
+
+    _fake_artifacts(tmp_path)
+    lines = (tmp_path / CHECKSUM_FILE).read_text().splitlines()
+    (tmp_path / CHECKSUM_FILE).write_text("\n".join(x for x in lines if "metrics.json" not in x) + "\n")
+    assert verify_artifacts(tmp_path).state == "invalid"  # unlisted file
+
+
+def test_verified_but_unloadable_models_do_not_crash_startup(tmp_path):
+    _fake_artifacts(tmp_path)  # checksums match, but the bytes are not real pipelines
+    predictor, status = load_models(tmp_path)
+    assert predictor is None and status.state == "load_failed"
+
+
+def test_api_runs_and_reports_ml_unavailable_without_models(client, customer, agent, tmp_path):
+    original = app.state.predictor, app.state.ml_status
+    app.state.predictor, app.state.ml_status = load_models(tmp_path)  # no models at all
+    try:
+        _, cust_h = customer
+        _, agent_h = agent
+        info = client.get("/api/v1/ml/info", headers=agent_h).json()
+        assert info["models_loaded"] is False and info["status"] == "not_supplied" and "unavailable" in info["detail"]
+        r = client.post("/api/v1/tickets", json={"subject": "Broken item", "description": "The item arrived broken."},
+                        headers=cust_h)
+        assert r.status_code == 201
+        t = client.get(f"/api/v1/tickets/{r.json()['id']}", headers=agent_h).json()
+        assert t["prediction_status"] == "unavailable"
+        assert all(t[f] is None for f in ("predicted_category", "predicted_priority", "predicted_sentiment",
+                                          "prediction_details", "suggested_response"))
+        r = client.post("/api/v1/ml/predict", json={"subject": "x" * 5, "description": "y" * 20}, headers=agent_h)
+        assert r.status_code == 503 and "unavailable" in r.json()["detail"]
+        # core workflow without ML: manual review and resolution
+        r = client.patch(f"/api/v1/tickets/{t['id']}", headers=agent_h,
+                         json={"category": "Returns and Exchanges", "priority": "high", "status": "resolved"})
+        assert r.status_code == 200 and r.json()["reviewed_at"] and r.json()["resolved_at"]
+    finally:
+        app.state.predictor, app.state.ml_status = original
+
+
+def test_installed_artifacts_are_consistent():
+    """Whatever this checkout has installed must be a supported state: no binaries, or verified ones."""
+    assert verify_artifacts(ARTIFACTS).state in ("not_supplied", "verified")
+
+
+def test_checksum_file_lists_every_required_file():
+    sums = read_checksums(ARTIFACTS / CHECKSUM_FILE)
+    assert set(REQUIRED_FILES) <= set(sums)
+    for name, digest in sums.items():  # every listed file that is present must match
+        if (ARTIFACTS / name).is_file():
+            assert sha256_file(ARTIFACTS / name) == digest
 
 
 def _alembic_cfg() -> Config:

@@ -65,7 +65,9 @@ def test_ticket_created_without_models(client, customer, agent, swap_predictor):
     assert view["predicted_category"] is None and view["prediction_details"] is None
     assert client.post("/api/v1/ml/predict", json=BILLING, headers=agent_h).status_code == 503
     assert client.post(f"/api/v1/tickets/{t['id']}/repredict", headers=agent_h).status_code == 503
-    assert client.get("/api/v1/ml/info", headers=agent_h).json() == {"models_loaded": False}
+    info = client.get("/api/v1/ml/info", headers=agent_h).json()
+    assert info["models_loaded"] is False and info["status"] != "loaded" and info["detail"]
+    assert "tasks" not in info and "model_version" not in info
     # accepting recommendations that don't exist is refused
     r = client.patch(f"/api/v1/tickets/{t['id']}", json={"accept_predictions": True}, headers=agent_h)
     assert r.status_code == 409

@@ -148,6 +148,10 @@ export interface MlTaskInfo {
 
 export interface MlInfo {
   models_loaded: boolean;
+  /** "loaded", or why recommendations are unavailable (e.g. "not_supplied"). */
+  status: string;
+  /** Human-readable explanation of `status`. */
+  detail: string;
   model_version?: string;
   prediction_source?: string;
   labels?: Record<PredictionTask, string[]>;

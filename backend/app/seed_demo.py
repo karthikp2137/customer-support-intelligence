@@ -35,7 +35,7 @@ from app.demo_data import (
     demo_email,
     generate,
 )
-from app.ml.predictor import Predictor, try_load
+from app.ml.predictor import Predictor, load_models
 from app.models import Priority, Role, Sentiment, Ticket, TicketComment, TicketSource, TicketStatus, User
 from app.routers.tickets import apply_predictions, refresh_suggested_response
 
@@ -174,9 +174,10 @@ def main(argv: list[str] | None = None) -> int:
             print("Demo data already present; nothing changed. Use --reset to replace it.")
             return 0
 
-        predictor = try_load(get_settings().ml_artifacts_dir)
+        predictor, ml_status = load_models(get_settings().ml_artifacts_dir)
         if predictor is None:
-            print("WARNING: ML models not loaded; demo tickets will have no recommendations.", file=sys.stderr)
+            print(f"Note: ML recommendations unavailable ({ml_status.state}); demo tickets will have no "
+                  "recommendations, only simulated agent decisions.", file=sys.stderr)
         specs = generate(count=a.count, seed=a.seed, now=datetime.now(UTC), days=a.days)
         r = seed(db, predictor, specs)
         after = demo_status(db)

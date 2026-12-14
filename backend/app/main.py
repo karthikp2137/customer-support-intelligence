@@ -7,7 +7,8 @@ from sqlalchemy import text
 
 from app.config import get_settings
 from app.database import SessionLocal
-from app.ml.predictor import try_load
+from app.ml.artifacts import ArtifactStatus
+from app.ml.predictor import load_models
 from app.routers import analytics, auth, ml, tickets
 
 API_PREFIX = "/api/v1"
@@ -16,14 +17,15 @@ logging.basicConfig(level=logging.INFO)
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    # Missing/invalid artifacts don't stop the API: tickets are still created, just without recommendations.
-    app.state.predictor = try_load(get_settings().ml_artifacts_dir)
+    # Missing models are a supported state: tickets are still created and managed, just without recommendations.
+    app.state.predictor, app.state.ml_status = load_models(get_settings().ml_artifacts_dir)
     yield
 
 
 def create_app() -> FastAPI:
     app = FastAPI(title="Customer Support Intelligence API", version="0.2.0", lifespan=lifespan)
     app.state.predictor = None
+    app.state.ml_status = ArtifactStatus("not_loaded", "The application has not finished starting.")
     app.add_middleware(
         CORSMiddleware,
         allow_origins=get_settings().cors_origins,

@@ -69,6 +69,12 @@ export function TicketQueuePage() {
         {data && <span className="muted">{data.total} matching</span>}
       </div>
 
+      {info.data && !info.data.models_loaded && (
+        <p className="notice notice-warn small" role="note">
+          {info.data.detail} Set category, priority and sentiment manually when triaging.
+        </p>
+      )}
+
       <div className="filters" role="search">
         <label className="grow">
           Search

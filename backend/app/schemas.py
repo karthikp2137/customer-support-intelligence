@@ -138,6 +138,9 @@ class MlTaskInfo(BaseModel):
 
 class MlInfo(BaseModel):
     models_loaded: bool
+    # not_supplied | invalid | load_failed | loaded | unavailable; see app/ml/artifacts.py
+    status: str
+    detail: str
     model_version: str | None = None
     prediction_source: str | None = None
     labels: dict[str, list[str]] | None = None

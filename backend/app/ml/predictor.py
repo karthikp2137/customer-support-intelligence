@@ -14,6 +14,7 @@ import numpy as np
 import sklearn
 from sklearn.pipeline import Pipeline
 
+from app.ml.artifacts import ArtifactStatus, verify_artifacts
 from app.ml.preprocessing import ticket_text
 
 log = logging.getLogger(__name__)
@@ -108,3 +109,22 @@ def try_load(artifacts_dir: str | Path) -> Predictor | None:
     except ModelsUnavailable as exc:
         log.warning("ML predictions disabled: %s", exc)
         return None
+
+
+def load_models(artifacts_dir: str | Path) -> tuple[Predictor | None, ArtifactStatus]:
+    """Load the models only if they are supplied AND verified against SHA256SUMS; otherwise say why not.
+
+    This is the only loader used at runtime (API startup, demo seeding). No models means no recommendations;
+    nothing is ever predicted from unverified or missing files.
+    """
+    status = verify_artifacts(artifacts_dir)
+    if not status.usable:
+        (log.warning if status.state == "not_supplied" else log.error)("ML predictions unavailable: %s", status.detail)
+        return None, status
+    try:
+        predictor = Predictor.load(artifacts_dir)
+    except Exception as exc:  # e.g. version mismatch or a corrupt pickle: run without ML rather than crash
+        log.error("ML predictions unavailable: %s", exc)
+        return None, ArtifactStatus("load_failed", f"Verified model files could not be loaded: {exc}")
+    log.info("ML models loaded (version %s)", predictor.model_version)
+    return predictor, ArtifactStatus("loaded", f"Models loaded (version {predictor.model_version}).")

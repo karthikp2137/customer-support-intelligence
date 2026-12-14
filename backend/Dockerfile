@@ -15,8 +15,10 @@ RUN pip install -r requirements.txt -c constraints.txt
 COPY alembic.ini ./
 COPY alembic ./alembic
 COPY app ./app
-# Trained model artifacts are baked into the image (about 8.5 MB). To swap models without rebuilding,
-# mount a directory over /app/artifacts (see docker-compose.yml). The entrypoint verifies SHA256SUMS.
+# Model artifacts directory. The public release contains only the metadata/metrics JSON and SHA256SUMS,
+# no model binaries: the app then runs ticket management with ML recommendations reported as unavailable.
+# If you train the models locally (README), their .joblib files are baked in here, or mount a directory
+# over /app/artifacts (see docker-compose.yml). Supplied models are only loaded if they match SHA256SUMS.
 COPY artifacts ./artifacts
 
 RUN useradd --system --uid 10001 --no-create-home csi

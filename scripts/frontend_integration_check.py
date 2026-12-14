@@ -7,6 +7,10 @@ Writes to whatever database that deployment uses, with no cleanup: 1 new custome
 1 ticket ("Order arrived damaged", reviewed and resolved by the agent) and 3 comments on it. Existing rows are only
 read. Run it against a development or test deployment, not production.
 
+Works with and without trained models: when /ml/info reports models_loaded=false (the public release ships no model
+binaries), it checks that tickets carry no predictions, that accepting recommendations is refused, and that manual
+triage still works.
+
 Usage (repo root):  .venv\\Scripts\\python.exe scripts\\frontend_integration_check.py
 """
 
@@ -84,25 +88,47 @@ def main() -> int:
         print("  cannot log in as agent; set CSI_AGENT_EMAIL / CSI_AGENT_PASSWORD")
         return 2
     ag = {"Authorization": f"Bearer {at.json()['access_token']}"}
+    info = c.get(f"{API}/ml/info", headers=ag).json()
+    models = info.get("models_loaded") is True
+    print(f"  (ML models loaded: {models}; status: {info.get('status')})")
+    check({"models_loaded", "status", "detail"} <= set(info) <= ts_fields("MlInfo"), "/ml/info keys match MlInfo")
+    check(bool(info.get("detail")), "/ml/info explains the ML status")
+    check(bool(info.get("labels", {}).get("category")), "/ml/info lists category labels for manual triage")
     av = c.get(f"{API}/tickets/{t['id']}", headers=ag).json()
     check(set(av) == ts_fields("AgentTicket"), "agent ticket keys == AgentTicket interface in types.ts")
     d = av["prediction_details"]
-    check(d is not None and set(d) == ts_fields("PredictionDetails"), "prediction_details matches PredictionDetails")
-    if d:
-        check(set(d["category"]) == ts_fields("TaskPrediction"), "TaskPrediction fields match")
-        check("airline" in d["sentiment"]["note"].lower(), "sentiment carries airline-domain note")
+    if models:
+        check(d is not None and set(d) == ts_fields("PredictionDetails"), "prediction_details matches PredictionDetails")
+        if d:
+            check(set(d["category"]) == ts_fields("TaskPrediction"), "TaskPrediction fields match")
+            check("airline" in d["sentiment"]["note"].lower(), "sentiment carries airline-domain note")
+    else:
+        check(info["status"] != "loaded", "/ml/info status reports models unavailable")
+        check(av["prediction_status"] == "unavailable", "ticket prediction_status is 'unavailable'")
+        check(all(av.get(f) is None for f in model_fields if f != "prediction_status"),
+              "no fabricated predictions on the ticket")
+        check(c.post(f"{API}/ml/predict", headers=ag, json={"subject": "x", "description": "y"}).status_code == 503,
+              "/ml/predict -> 503 without models")
     q = c.get(f"{API}/tickets", headers=ag, params={"needs_review": "true", "q": "cracked screen"}).json()
     check(any(i["id"] == t["id"] for i in q["items"]), "queue: needs_review + search finds the new ticket")
     q2 = c.get(f"{API}/tickets", headers=ag, params={"needs_review": "false", "q": "cracked screen"}).json()
     check(all(i["id"] != t["id"] for i in q2["items"]), "queue: needs_review=false excludes it")
-    info = c.get(f"{API}/ml/info", headers=ag).json()
-    check(set(info) == ts_fields("MlInfo"), "/ml/info keys match MlInfo")
     agents = c.get(f"{API}/users/agents", headers=ag).json()
     check(len(agents) >= 1, "agents list for assignment")
 
-    u = c.patch(f"{API}/tickets/{t['id']}", headers=ag, json={"accept_predictions": True, "priority": "high"}).json()
-    check(u["category"] == av["predicted_category"] and u["priority"] == "high", "accept + override in one PATCH")
-    check(u["predicted_priority"] == av["predicted_priority"], "prediction unchanged by override")
+    if models:
+        u = c.patch(f"{API}/tickets/{t['id']}", headers=ag, json={"accept_predictions": True, "priority": "high"}).json()
+        check(u["category"] == av["predicted_category"] and u["priority"] == "high", "accept + override in one PATCH")
+        check(u["predicted_priority"] == av["predicted_priority"], "prediction unchanged by override")
+    else:
+        r = c.patch(f"{API}/tickets/{t['id']}", headers=ag, json={"accept_predictions": True})
+        check(r.status_code == 409, "accepting non-existent recommendations -> 409")
+        category = info["labels"]["category"][0]
+        u = c.patch(f"{API}/tickets/{t['id']}", headers=ag, json={
+            "category": category, "priority": "high", "sentiment": "negative"}).json()
+        check(u["category"] == category and u["priority"] == "high" and u["sentiment"] == "negative",
+              "manual triage sets final values")
+        check(u["reviewed_at"] is not None and u["predicted_category"] is None, "manual review recorded, no prediction")
     u = c.patch(f"{API}/tickets/{t['id']}", headers=ag, json={
         "status": "resolved", "assigned_agent_id": agents[0]["id"], "resolution": "Replacement shipped."}).json()
     check(u["status"] == "resolved" and u["resolved_at"] and u["assigned_agent"]["id"] == agents[0]["id"], "workflow save")
