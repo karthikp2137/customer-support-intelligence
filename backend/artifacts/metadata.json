@@ -1,0 +1,58 @@
+{
+  "model_version": "20261213-162833",
+  "trained_at": "2026-12-13T16:28:33.001574+00:00",
+  "seed": 42,
+  "labels": {
+    "category": [
+      "Billing and Payments",
+      "Customer Service",
+      "General Inquiry",
+      "Human Resources",
+      "IT Support",
+      "Product Support",
+      "Returns and Exchanges",
+      "Sales and Pre-Sales",
+      "Service Outages and Maintenance",
+      "Technical Support"
+    ],
+    "priority": [
+      "high",
+      "low",
+      "medium"
+    ],
+    "sentiment": [
+      "negative",
+      "neutral",
+      "positive"
+    ]
+  },
+  "prediction_source": "trained_model",
+  "datasets": [
+    {
+      "name": "tickets",
+      "repo": "Tobi-Bueck/customer-support-tickets",
+      "revision": "ddf1c81a5475992c4fa6752bf1e8b4e31f07bbeb",
+      "file": "aa_dataset-tickets-multi-lang-5-2-50-version.csv",
+      "license": "CC BY-NC 4.0",
+      "sha256": "f187c090e59581c2bbf3aa1377c8db4dd647464ecf2ae51bf8966e42e0ed6bc0",
+      "url": "https://huggingface.co/datasets/Tobi-Bueck/customer-support-tickets/resolve/ddf1c81a5475992c4fa6752bf1e8b4e31f07bbeb/aa_dataset-tickets-multi-lang-5-2-50-version.csv",
+      "bytes": 25996354,
+      "verified": true
+    },
+    {
+      "name": "airline_sentiment",
+      "repo": "osanseviero/twitter-airline-sentiment",
+      "revision": "dec17e9391b767791e3808a655654467605a9d49",
+      "file": "Tweets.csv",
+      "license": "CC BY-NC-SA 4.0",
+      "sha256": "ea94b23f41892b290dec3330bb8cf9cb6b8bc669eaae5f3a84c40f7b0de8f15e",
+      "url": "https://huggingface.co/datasets/osanseviero/twitter-airline-sentiment/resolve/dec17e9391b767791e3808a655654467605a9d49/Tweets.csv",
+      "bytes": 3421431,
+      "verified": true
+    }
+  ],
+  "python": "3.12.10",
+  "sklearn": "1.10.0",
+  "numpy": "2.5.5",
+  "pandas": "3.1.2"
+}

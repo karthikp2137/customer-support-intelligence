@@ -1,0 +1,12 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.env
+node_modules/
+dist/
+backend/ml_training/data/
+*.tsbuildinfo
+# Trained model binaries are not distributed in the public release (see NOTICE).
+# Train them locally (README: ML pipeline); never commit them.
+*.joblib

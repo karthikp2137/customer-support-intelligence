@@ -1,0 +1,577 @@
+{
+  "model_version": "20261213-162833",
+  "category": {
+    "prediction_source": "trained_model",
+    "model": "TfidfVectorizer + LogisticRegression(class_weight='balanced')",
+    "best_params": {
+      "clf__alpha": 0.25,
+      "tfidf__ngram_range": [
+        1,
+        2
+      ]
+    },
+    "cv_macro_f1_mean": 0.409,
+    "cv_macro_f1_std": 0.0087,
+    "train_seconds": 41.4,
+    "vocabulary_size": 46066,
+    "held_out": {
+      "accuracy": 0.4562,
+      "macro_f1": 0.4422,
+      "weighted_f1": 0.458,
+      "per_class": {
+        "Billing and Payments": {
+          "precision": 0.7786,
+          "recall": 0.6834,
+          "f1-score": 0.7279,
+          "support": 319
+        },
+        "Customer Service": {
+          "precision": 0.3679,
+          "recall": 0.4046,
+          "f1-score": 0.3854,
+          "support": 482
+        },
+        "General Inquiry": {
+          "precision": 0.4857,
+          "recall": 0.3542,
+          "f1-score": 0.4096,
+          "support": 48
+        },
+        "Human Resources": {
+          "precision": 0.4545,
+          "recall": 0.2143,
+          "f1-score": 0.2913,
+          "support": 70
+        },
+        "IT Support": {
+          "precision": 0.3628,
+          "recall": 0.4227,
+          "f1-score": 0.3905,
+          "support": 388
+        },
+        "Product Support": {
+          "precision": 0.3971,
+          "recall": 0.3951,
+          "f1-score": 0.3961,
+          "support": 615
+        },
+        "Returns and Exchanges": {
+          "precision": 0.3379,
+          "recall": 0.2988,
+          "f1-score": 0.3172,
+          "support": 164
+        },
+        "Sales and Pre-Sales": {
+          "precision": 0.3475,
+          "recall": 0.402,
+          "f1-score": 0.3727,
+          "support": 102
+        },
+        "Service Outages and Maintenance": {
+          "precision": 0.656,
+          "recall": 0.6165,
+          "f1-score": 0.6357,
+          "support": 133
+        },
+        "Technical Support": {
+          "precision": 0.4979,
+          "recall": 0.4931,
+          "f1-score": 0.4955,
+          "support": 947
+        }
+      },
+      "confusion_matrix": {
+        "labels": [
+          "Billing and Payments",
+          "Customer Service",
+          "General Inquiry",
+          "Human Resources",
+          "IT Support",
+          "Product Support",
+          "Returns and Exchanges",
+          "Sales and Pre-Sales",
+          "Service Outages and Maintenance",
+          "Technical Support"
+        ],
+        "rows_true_cols_pred": [
+          [
+            218,
+            42,
+            0,
+            1,
+            14,
+            14,
+            3,
+            9,
+            0,
+            18
+          ],
+          [
+            11,
+            195,
+            5,
+            2,
+            50,
+            86,
+            19,
+            20,
+            2,
+            92
+          ],
+          [
+            2,
+            7,
+            17,
+            0,
+            4,
+            5,
+            5,
+            0,
+            0,
+            8
+          ],
+          [
+            2,
+            5,
+            1,
+            15,
+            12,
+            15,
+            2,
+            2,
+            0,
+            16
+          ],
+          [
+            2,
+            36,
+            0,
+            5,
+            164,
+            46,
+            4,
+            10,
+            2,
+            119
+          ],
+          [
+            11,
+            90,
+            4,
+            3,
+            55,
+            243,
+            31,
+            19,
+            5,
+            154
+          ],
+          [
+            11,
+            35,
+            2,
+            0,
+            7,
+            18,
+            49,
+            6,
+            5,
+            31
+          ],
+          [
+            2,
+            21,
+            0,
+            0,
+            3,
+            19,
+            5,
+            41,
+            0,
+            11
+          ],
+          [
+            4,
+            5,
+            0,
+            0,
+            9,
+            8,
+            2,
+            1,
+            82,
+            22
+          ],
+          [
+            17,
+            94,
+            6,
+            7,
+            134,
+            158,
+            25,
+            10,
+            29,
+            467
+          ]
+        ]
+      }
+    },
+    "baselines_held_out": {
+      "majority_class": {
+        "accuracy": 0.2898,
+        "macro_f1": 0.0449
+      },
+      "stratified_random": {
+        "accuracy": 0.1766,
+        "macro_f1": 0.0989
+      }
+    },
+    "held_out_by_train_similarity": [
+      {
+        "nearest_train_similarity": "[0.0, 0.5)",
+        "rows": 1495,
+        "accuracy": 0.3632,
+        "macro_f1": 0.3296
+      },
+      {
+        "nearest_train_similarity": "[0.5, 0.7)",
+        "rows": 1038,
+        "accuracy": 0.4239,
+        "macro_f1": 0.3832
+      },
+      {
+        "nearest_train_similarity": "[0.7, 0.8)",
+        "rows": 717,
+        "accuracy": 0.6862,
+        "macro_f1": 0.7134
+      },
+      {
+        "nearest_train_similarity": "[0.8, 1.0)",
+        "rows": 18,
+        "accuracy": 0.8889,
+        "macro_f1": 0.7667
+      }
+    ],
+    "data": {
+      "source": {
+        "file": "aa_dataset-tickets-multi-lang-5-2-50-version.csv",
+        "rows_raw": 28587,
+        "rows_english": 16338,
+        "rows_after_dropna": 16338,
+        "priority_unmapped_values_dropped": []
+      },
+      "rows_in": 16338,
+      "dropped_conflicting_duplicate_rows": 0,
+      "dropped_conflicting_duplicate_groups": 0,
+      "dropped_redundant_duplicate_rows": 1,
+      "near_duplicate_groups_size_gt_1": 3100,
+      "rows_in_near_duplicate_groups": 7782,
+      "rows_train": 13069,
+      "rows_test": 3268,
+      "label_distribution_train": {
+        "Technical Support": 3789,
+        "Product Support": 2458,
+        "Customer Service": 1928,
+        "IT Support": 1554,
+        "Billing and Payments": 1276,
+        "Returns and Exchanges": 656,
+        "Service Outages and Maintenance": 531,
+        "Sales and Pre-Sales": 411,
+        "Human Resources": 278,
+        "General Inquiry": 188
+      },
+      "label_distribution_test": {
+        "Technical Support": 947,
+        "Product Support": 615,
+        "Customer Service": 482,
+        "IT Support": 388,
+        "Billing and Payments": 319,
+        "Returns and Exchanges": 164,
+        "Service Outages and Maintenance": 133,
+        "Sales and Pre-Sales": 102,
+        "Human Resources": 70,
+        "General Inquiry": 48
+      },
+      "leakage_audit": {
+        "test_rows": 3268,
+        "max_sim_ge_0.9": 0,
+        "max_sim_ge_0.8": 18,
+        "max_sim_ge_0.7": 735,
+        "median_max_sim": 0.521
+      }
+    }
+  },
+  "priority": {
+    "prediction_source": "trained_model",
+    "model": "TfidfVectorizer + LogisticRegression(class_weight='balanced')",
+    "best_params": {
+      "clf__alpha": 0.25,
+      "tfidf__ngram_range": [
+        1,
+        2
+      ]
+    },
+    "cv_macro_f1_mean": 0.4786,
+    "cv_macro_f1_std": 0.0031,
+    "train_seconds": 11.4,
+    "vocabulary_size": 46463,
+    "held_out": {
+      "accuracy": 0.5156,
+      "macro_f1": 0.4996,
+      "weighted_f1": 0.515,
+      "per_class": {
+        "high": {
+          "precision": 0.5659,
+          "recall": 0.5957,
+          "f1-score": 0.5804,
+          "support": 1269
+        },
+        "low": {
+          "precision": 0.4119,
+          "recall": 0.4193,
+          "f1-score": 0.4156,
+          "support": 675
+        },
+        "medium": {
+          "precision": 0.5189,
+          "recall": 0.4879,
+          "f1-score": 0.5029,
+          "support": 1324
+        }
+      },
+      "confusion_matrix": {
+        "labels": [
+          "high",
+          "low",
+          "medium"
+        ],
+        "rows_true_cols_pred": [
+          [
+            756,
+            147,
+            366
+          ],
+          [
+            159,
+            283,
+            233
+          ],
+          [
+            421,
+            257,
+            646
+          ]
+        ]
+      }
+    },
+    "baselines_held_out": {
+      "majority_class": {
+        "accuracy": 0.4051,
+        "macro_f1": 0.1922
+      },
+      "stratified_random": {
+        "accuracy": 0.3742,
+        "macro_f1": 0.3504
+      }
+    },
+    "held_out_by_train_similarity": [
+      {
+        "nearest_train_similarity": "[0.0, 0.5)",
+        "rows": 1439,
+        "accuracy": 0.4274,
+        "macro_f1": 0.3996
+      },
+      {
+        "nearest_train_similarity": "[0.5, 0.7)",
+        "rows": 1103,
+        "accuracy": 0.5104,
+        "macro_f1": 0.5017
+      },
+      {
+        "nearest_train_similarity": "[0.7, 0.8)",
+        "rows": 715,
+        "accuracy": 0.6951,
+        "macro_f1": 0.6827
+      },
+      {
+        "nearest_train_similarity": "[0.8, 1.0)",
+        "rows": 11,
+        "accuracy": 0.9091,
+        "macro_f1": 0.9267
+      }
+    ],
+    "data": {
+      "source": {
+        "file": "aa_dataset-tickets-multi-lang-5-2-50-version.csv",
+        "rows_raw": 28587,
+        "rows_english": 16338,
+        "rows_after_dropna": 16338,
+        "priority_unmapped_values_dropped": []
+      },
+      "rows_in": 16338,
+      "dropped_conflicting_duplicate_rows": 0,
+      "dropped_conflicting_duplicate_groups": 0,
+      "dropped_redundant_duplicate_rows": 1,
+      "near_duplicate_groups_size_gt_1": 3100,
+      "rows_in_near_duplicate_groups": 7782,
+      "rows_train": 13069,
+      "rows_test": 3268,
+      "label_distribution_train": {
+        "medium": 5294,
+        "high": 5076,
+        "low": 2699
+      },
+      "label_distribution_test": {
+        "medium": 1324,
+        "high": 1269,
+        "low": 675
+      },
+      "leakage_audit": {
+        "test_rows": 3268,
+        "max_sim_ge_0.9": 0,
+        "max_sim_ge_0.8": 11,
+        "max_sim_ge_0.7": 726,
+        "median_max_sim": 0.527
+      }
+    }
+  },
+  "sentiment": {
+    "prediction_source": "trained_model",
+    "model": "TfidfVectorizer + LogisticRegression(class_weight='balanced')",
+    "best_params": {
+      "clf__alpha": 0.5,
+      "tfidf__ngram_range": [
+        1,
+        2
+      ]
+    },
+    "cv_macro_f1_mean": 0.7382,
+    "cv_macro_f1_std": 0.0104,
+    "train_seconds": 4.7,
+    "vocabulary_size": 23511,
+    "held_out": {
+      "accuracy": 0.809,
+      "macro_f1": 0.7559,
+      "weighted_f1": 0.8106,
+      "per_class": {
+        "negative": {
+          "precision": 0.8849,
+          "recall": 0.8672,
+          "f1-score": 0.876,
+          "support": 1800
+        },
+        "neutral": {
+          "precision": 0.6329,
+          "recall": 0.6968,
+          "f1-score": 0.6633,
+          "support": 564
+        },
+        "positive": {
+          "precision": 0.7475,
+          "recall": 0.7102,
+          "f1-score": 0.7284,
+          "support": 421
+        }
+      },
+      "confusion_matrix": {
+        "labels": [
+          "negative",
+          "neutral",
+          "positive"
+        ],
+        "rows_true_cols_pred": [
+          [
+            1561,
+            177,
+            62
+          ],
+          [
+            132,
+            393,
+            39
+          ],
+          [
+            71,
+            51,
+            299
+          ]
+        ]
+      }
+    },
+    "baselines_held_out": {
+      "majority_class": {
+        "accuracy": 0.6463,
+        "macro_f1": 0.2617
+      },
+      "stratified_random": {
+        "accuracy": 0.4876,
+        "macro_f1": 0.3374
+      }
+    },
+    "held_out_by_train_similarity": [
+      {
+        "nearest_train_similarity": "[0.0, 0.5)",
+        "rows": 2133,
+        "accuracy": 0.8209,
+        "macro_f1": 0.7398
+      },
+      {
+        "nearest_train_similarity": "[0.5, 0.7)",
+        "rows": 514,
+        "accuracy": 0.7607,
+        "macro_f1": 0.753
+      },
+      {
+        "nearest_train_similarity": "[0.7, 0.8)",
+        "rows": 107,
+        "accuracy": 0.8037,
+        "macro_f1": 0.8077
+      },
+      {
+        "nearest_train_similarity": "[0.8, 1.0)",
+        "rows": 31,
+        "accuracy": 0.8065,
+        "macro_f1": 0.7795
+      }
+    ],
+    "data": {
+      "source": {
+        "file": "Tweets.csv",
+        "rows_raw": 14640,
+        "min_annotator_confidence": 0.6,
+        "rows_after_confidence_filter": 14402
+      },
+      "rows_in": 14402,
+      "dropped_conflicting_duplicate_rows": 231,
+      "dropped_conflicting_duplicate_groups": 40,
+      "dropped_redundant_duplicate_rows": 247,
+      "near_duplicate_groups_size_gt_1": 174,
+      "rows_in_near_duplicate_groups": 540,
+      "rows_train": 11139,
+      "rows_test": 2785,
+      "label_distribution_train": {
+        "negative": 7198,
+        "neutral": 2257,
+        "positive": 1684
+      },
+      "label_distribution_test": {
+        "negative": 1800,
+        "neutral": 564,
+        "positive": 421
+      },
+      "leakage_audit": {
+        "test_rows": 2785,
+        "max_sim_ge_0.9": 7,
+        "max_sim_ge_0.8": 31,
+        "max_sim_ge_0.7": 138,
+        "median_max_sim": 0.399
+      }
+    },
+    "unvalidated_prediction_distribution_on_ticket_test_set": {
+      "negative": 0.8081,
+      "neutral": 0.1588,
+      "positive": 0.033
+    }
+  }
+}

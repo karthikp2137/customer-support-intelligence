@@ -1,0 +1,94 @@
+{
+  "category": {
+    "threshold": 0.3936,
+    "method": "Youden's J on ROC(correct vs top-class probability), validation half of held-out split",
+    "youden_j": 0.3243,
+    "validation_tpr_at_threshold": 0.6233,
+    "validation_fpr_at_threshold": 0.2989,
+    "auroc_confidence_vs_correctness": 0.7148,
+    "ece_validation": 0.0637,
+    "ece_check": 0.0234,
+    "brier_validation": 0.6672,
+    "mean_confidence_validation": 0.4232,
+    "accuracy_validation": 0.4841,
+    "validation": {
+      "rows": 1634,
+      "coverage_confident": 0.4559,
+      "accuracy_confident": 0.6617,
+      "accuracy_uncertain": 0.3352,
+      "accuracy_all": 0.4841
+    },
+    "check": {
+      "rows": 1634,
+      "coverage_confident": 0.4259,
+      "accuracy_confident": 0.5876,
+      "accuracy_uncertain": 0.3102,
+      "accuracy_all": 0.4284
+    },
+    "random_chance_top1": 0.1,
+    "domain": "synthetic IT/software support tickets"
+  },
+  "priority": {
+    "threshold": 0.582,
+    "method": "Youden's J on ROC(correct vs top-class probability), validation half of held-out split",
+    "youden_j": 0.1399,
+    "validation_tpr_at_threshold": 0.5436,
+    "validation_fpr_at_threshold": 0.4036,
+    "auroc_confidence_vs_correctness": 0.5898,
+    "ece_validation": 0.0713,
+    "ece_check": 0.0979,
+    "brier_validation": 0.5976,
+    "mean_confidence_validation": 0.5917,
+    "accuracy_validation": 0.5269,
+    "validation": {
+      "rows": 1634,
+      "coverage_confident": 0.4767,
+      "accuracy_confident": 0.5995,
+      "accuracy_uncertain": 0.4608,
+      "accuracy_all": 0.5269
+    },
+    "check": {
+      "rows": 1634,
+      "coverage_confident": 0.5006,
+      "accuracy_confident": 0.6161,
+      "accuracy_uncertain": 0.3922,
+      "accuracy_all": 0.5043
+    },
+    "random_chance_top1": 0.3333,
+    "domain": "synthetic IT/software support tickets"
+  },
+  "sentiment": {
+    "threshold": 0.7592,
+    "method": "Youden's J on ROC(correct vs top-class probability), validation half of held-out split",
+    "youden_j": 0.4566,
+    "validation_tpr_at_threshold": 0.6082,
+    "validation_fpr_at_threshold": 0.1515,
+    "auroc_confidence_vs_correctness": 0.7922,
+    "ece_validation": 0.0664,
+    "ece_check": 0.0584,
+    "brier_validation": 0.2803,
+    "mean_confidence_validation": 0.744,
+    "accuracy_validation": 0.8103,
+    "validation": {
+      "rows": 1392,
+      "coverage_confident": 0.5216,
+      "accuracy_confident": 0.9449,
+      "accuracy_uncertain": 0.6637,
+      "accuracy_all": 0.8103
+    },
+    "check": {
+      "rows": 1393,
+      "coverage_confident": 0.5327,
+      "accuracy_confident": 0.9218,
+      "accuracy_uncertain": 0.6774,
+      "accuracy_all": 0.8076
+    },
+    "random_chance_top1": 0.3333,
+    "domain": "airline tweets (NOT validated on support tickets)"
+  },
+  "_meta": {
+    "model_version": "20261213-162833",
+    "seed": 42,
+    "note": "Thresholds flag predictions as uncertain; predictions are recommendations only."
+  }
+}

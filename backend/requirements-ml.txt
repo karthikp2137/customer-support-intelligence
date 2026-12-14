@@ -1,0 +1,4 @@
+# Only needed to re-run the training pipeline in ml_training/ (not for serving).
+# pip install -r requirements-ml.txt -c constraints.txt
+-r requirements.txt
+pandas==3.1.2

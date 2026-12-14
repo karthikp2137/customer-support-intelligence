@@ -1,0 +1,26 @@
+# Runtime dependencies for the API, pinned to the exact versions the app was developed and tested with.
+# Python 3.12 (developed on 3.12.10). Transitive versions are pinned in constraints.txt:
+#   pip install -r requirements.txt -c constraints.txt
+#
+# IMPORTANT: scikit-learn, numpy, scipy and joblib must match the versions the saved model artifacts were
+# trained with (see artifacts/metadata.json: sklearn 1.10.0, numpy 2.5.5). Pickled models are not guaranteed
+# to load, or to predict identically, under other versions.
+
+fastapi==0.168.0
+uvicorn[standard]==0.56.0
+SQLAlchemy==2.0.59
+psycopg[binary]==3.3.10
+alembic==1.20.1
+pydantic==2.14.4
+pydantic-settings==2.16.4
+email-validator==2.4.0
+PyJWT==2.15.1
+bcrypt==5.1.0
+python-multipart==0.0.34
+
+# ML inference (loading the saved artifacts)
+scikit-learn==1.10.0
+numpy==2.5.5
+scipy==1.18.1
+joblib==1.6.0
+threadpoolctl==3.8.0

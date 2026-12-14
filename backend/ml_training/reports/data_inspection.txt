@@ -1,0 +1,186 @@
+﻿
+====================================================================================================
+TICKETS: aa_dataset-tickets-multi-lang-5-2-50-version.csv
+====================================================================================================
+shape: (28587, 16)
+
+columns / dtype / missing:
+          dtype  missing  missing_%
+subject     str     3838      13.43
+body        str        0       0.00
+answer      str        7       0.02
+type        str        0       0.00
+queue       str        0       0.00
+priority    str        0       0.00
+language    str        0       0.00
+version   int64        0       0.00
+tag_1       str        0       0.00
+tag_2       str       13       0.05
+tag_3       str      136       0.48
+tag_4       str     3058      10.70
+tag_5       str    14042      49.12
+tag_6       str    22713      79.45
+tag_7       str    26547      92.86
+tag_8       str    28022      98.02
+
+language:
+          count      %
+language              
+en        16338  57.15
+de        12249  42.85
+
+English rows: 16338
+
+queue (EN):
+                                 count      %
+queue                                        
+Technical Support                 4737  28.99
+Product Support                   3073  18.81
+Customer Service                  2410  14.75
+IT Support                        1942  11.89
+Billing and Payments              1595   9.76
+Returns and Exchanges              820   5.02
+Service Outages and Maintenance    664   4.06
+Sales and Pre-Sales                513   3.14
+Human Resources                    348   2.13
+General Inquiry                    236   1.44
+
+priority (EN):
+          count      %
+priority              
+medium     6618  40.51
+high       6346  38.84
+low        3374  20.65
+
+type (EN):
+          count      %
+type                  
+Incident   6571  40.22
+Request    4665  28.55
+Problem    3397  20.79
+Change     1705  10.44
+
+queue x priority (EN, row %):
+priority                         high   low  medium
+queue                                              
+Billing and Payments             30.3  21.4    48.3
+Customer Service                 18.8  34.7    46.5
+General Inquiry                  16.1  54.7    29.2
+Human Resources                  10.1  49.1    40.8
+IT Support                       48.3   9.2    42.5
+Product Support                  29.3  19.5    51.3
+Returns and Exchanges            22.6  38.2    39.3
+Sales and Pre-Sales              17.2  36.6    46.2
+Service Outages and Maintenance  70.3  12.5    17.2
+Technical Support                58.3  11.3    30.4
+
+text length (chars, EN):
+count    16338.0
+mean       406.0
+std        180.0
+min         19.0
+25%        255.0
+50%        416.0
+75%        566.0
+max       1189.0
+dtype: float64
+
+exact-duplicate texts:           0 rows in 0 groups
+normalized-duplicate texts:      2 rows in 1 groups  (lowercase, punctuation/numbers/whitespace collapsed)
+  groups with CONFLICTING 'queue' labels: 0
+  groups with CONFLICTING 'priority' labels: 0
+
+SAMPLES (EN, random_state=0):
+  [Sample rows from the dataset are omitted in the public release. Run
+   `python -m ml_training.inspect_data` on your own copy of the data to see them.]
+
+====================================================================================================
+AIRLINE SENTIMENT: Tweets.csv
+====================================================================================================
+shape: (14640, 15)
+
+columns / dtype / missing:
+                                dtype  missing  missing_%
+tweet_id                        int64        0       0.00
+airline_sentiment                 str        0       0.00
+airline_sentiment_confidence  float64        0       0.00
+negativereason                    str     5462      37.31
+negativereason_confidence     float64     4118      28.13
+airline                           str        0       0.00
+airline_sentiment_gold            str    14600      99.73
+name                              str        0       0.00
+negativereason_gold               str    14608      99.78
+retweet_count                   int64        0       0.00
+text                              str        0       0.00
+tweet_coord                       str    13621      93.04
+tweet_created                     str        0       0.00
+tweet_location                    str     4733      32.33
+user_timezone                     str     4820      32.92
+
+airline_sentiment:
+                   count      %
+airline_sentiment              
+negative            9178  62.69
+neutral             3099  21.17
+positive            2363  16.14
+
+airline_sentiment_confidence:
+count    14640.000
+mean         0.900
+std          0.163
+min          0.335
+25%          0.692
+50%          1.000
+75%          1.000
+max          1.000
+Name: airline_sentiment_confidence, dtype: float64
+  rows with confidence >= 0.5: 14404
+  rows with confidence >= 0.6: 14402
+  rows with confidence >= 0.7: 10768
+  rows with confidence >= 1.0: 10445
+
+negativereason:
+                             count      %
+negativereason                           
+NaN                           5462  37.31
+Customer Service Issue        2910  19.88
+Late Flight                   1665  11.37
+Can't Tell                    1190   8.13
+Cancelled Flight               847   5.79
+Lost Luggage                   724   4.95
+Bad Flight                     580   3.96
+Flight Booking Problems        529   3.61
+Flight Attendant Complaints    481   3.29
+longlines                      178   1.22
+Damaged Luggage                 74   0.51
+
+airline:
+                count      %
+airline                     
+United           3822  26.11
+US Airways       2913  19.90
+American         2759  18.85
+Southwest        2420  16.53
+Delta            2222  15.18
+Virgin America    504   3.44
+
+text length (chars):
+count    14640.0
+mean       104.0
+std         36.0
+min         12.0
+25%         77.0
+50%        114.0
+75%        136.0
+max        186.0
+Name: text, dtype: float64
+
+exact-duplicate texts:         400 rows in 187 groups
+normalized-duplicate texts:    690 rows in 240 groups  (lowercase, punctuation/numbers/whitespace collapsed)
+  groups with CONFLICTING 'airline_sentiment' labels: 44
+
+retweets (text starts with 'RT @'): 3
+
+SAMPLES (random_state=0):
+  [Sample rows from the dataset are omitted in the public release. Run
+   `python -m ml_training.inspect_data` on your own copy of the data to see them.]

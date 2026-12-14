@@ -1,0 +1,5 @@
+# Development and tests: pip install -r requirements-dev.txt -c constraints.txt
+# Includes the training dependencies because tests/test_ml.py exercises the ml_training code.
+-r requirements-ml.txt
+pytest==9.2.0
+httpx==0.29.0

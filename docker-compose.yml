@@ -1,0 +1,56 @@
+# Full stack: PostgreSQL + FastAPI backend (with the trained models) + nginx-served React frontend.
+#   copy .env.example .env   (then set real secrets)
+#   docker compose up --build -d
+#   open http://localhost:8080
+name: csi
+
+services:
+  db:
+    image: postgres:16.16-alpine
+    environment:
+      POSTGRES_USER: csi
+      POSTGRES_DB: csi
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U csi -d csi"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+    # Not published to the host. For local inspection, add:  ports: ["127.0.0.1:5433:5432"]
+
+  backend:
+    build: ./backend
+    environment:
+      ENVIRONMENT: production
+      # Passed as separate parts (not one URL) so the password may contain @ : / % # ? safely;
+      # the backend assembles and escapes the URL itself (app/config.py).
+      DB_HOST: db
+      DB_PORT: "5432"
+      DB_USER: csi
+      DB_NAME: csi
+      DB_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      SECRET_KEY: ${SECRET_KEY:?set SECRET_KEY in .env}
+      ACCESS_TOKEN_EXPIRE_MINUTES: ${ACCESS_TOKEN_EXPIRE_MINUTES:-480}
+      CORS_ORIGINS: "[]"  # same origin via nginx; no cross-origin browser access needed
+    depends_on:
+      db:
+        condition: service_healthy
+    # Models are baked into the image. To use other artifacts without rebuilding, uncomment:
+    # volumes:
+    #   - ./backend/artifacts:/app/artifacts:ro
+    restart: unless-stopped
+
+  frontend:
+    build: ./frontend
+    ports:
+      - "${APP_PORT:-8080}:8080"
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  pgdata:
