@@ -48,7 +48,7 @@ prediction_details` (per task: label, confidence, threshold, uncertain, alternat
 
 | Method | Path | Access | Description |
 |---|---|---|---|
-| GET | `/ml/info` | Staff | Whether models are loaded, the model version, labels, and per task: uncertainty threshold, held-out macro-F1 and accuracy, what it was evaluated on, and a domain note. |
+| GET | `/ml/info` | Staff | `models_loaded`, `status` and a human-readable `detail`, plus `labels`. `status` is `loaded`, or why recommendations are unavailable: `not_supplied` (no model files; the public release default), `invalid` (incomplete or not matching `SHA256SUMS`) or `load_failed`. With models loaded it also returns the model version and per task: uncertainty threshold, held-out macro-F1 and accuracy, what it was evaluated on, and a domain note. |
 | POST | `/ml/predict` | Staff | Body `{subject, description}` → recommendations without creating a ticket. `503` without models. |
 
 ## Analytics

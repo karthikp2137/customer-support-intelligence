@@ -5,13 +5,15 @@ new ticket, and human agents make the final decision. Customers submit and track
 with the model's recommendation, confidence and an "uncertain" flag beside each field. A dashboard compares
 what agents decided with what the models suggested.
 
-> **Status:** MVP for portfolio/demo use, licensed for non-commercial use only (see [Datasets and licences](#datasets-and-licences)).
+> **Status:** MVP for portfolio/demo use. The application code is MIT-licensed; the training datasets are not,
+> and **trained model binaries are not included** in this public release (see [Public release: what is included](#public-release-what-is-included)).
 > The models were trained on public datasets that do **not** match e-commerce support. Read
 > [Limitations](#limitations-and-domain-mismatch) before drawing conclusions from any prediction.
 
 ![Analytics dashboard](docs/screenshots/dashboard.png)
 
 ## Contents
+- [Public release: what is included](#public-release-what-is-included)
 - [Problem statement](#problem-statement)
 - [Features](#features)
 - [Architecture](#architecture)
@@ -28,7 +30,36 @@ what agents decided with what the models suggested.
 - [Security](#security)
 - [Deployment checklist](#deployment-checklist)
 - [Screenshots](#screenshots)
+- [Licence](#licence)
 - [API reference](docs/API.md)
+
+## Public release: what is included
+
+This repository contains three kinds of material, under different terms:
+
+| Material | Included? | Terms |
+|---|---|---|
+| **Original source code**: backend, frontend, training scripts, tests, Docker files, docs | Yes | MIT ([LICENSE](LICENSE)) |
+| **Third-party datasets** used for training | No, downloaded by `ml_training.download_data` | Their own licences: CC BY-NC 4.0 and CC BY-NC-SA 4.0 ([NOTICE](NOTICE)) |
+| **Trained model binaries** (`category.joblib`, `priority.joblib`, `sentiment.joblib`) | **No** | Excluded pending clarification of redistribution rights for models trained on those datasets |
+| Metadata, metrics and thresholds from the author's training run (`backend/artifacts/*.json`, `SHA256SUMS`) and aggregate reports (`backend/ml_training/reports/`) | Yes | Describe results on the datasets; not covered by MIT (see [NOTICE](NOTICE)) |
+
+**Without the model binaries the application is fully usable for ticket management.** Customers register,
+submit and track tickets; agents filter the queue, set category, priority and sentiment by hand, assign,
+comment and resolve; the dashboard reports final decisions and resolution times. What changes:
+
+- The backend starts normally and logs `ML predictions unavailable: No trained model files are installed ...`.
+- `GET /api/v1/ml/info` returns `"models_loaded": false`, `"status": "not_supplied"` and an explanation in
+  `detail`. It still lists the category labels, which the triage form offers as choices.
+- New tickets are stored with `prediction_status: "unavailable"` and no predicted values. Nothing is guessed or
+  filled in as a placeholder. The agent queue shows a notice, and `/ml/predict` and `/repredict` return `503`.
+- Dashboard sections that compare agent decisions with model recommendations stay empty.
+
+To enable recommendations, train the models yourself ([ML pipeline](#ml-pipeline-and-evaluation)), subject to
+the datasets' licences. Model files you supply are loaded **only** if all of them match `backend/artifacts/SHA256SUMS`;
+an incomplete or modified set is refused with a logged error, and the app keeps running without ML.
+
+The screenshots and the results table below come from the author's own build with locally trained models.
 
 ## Problem statement
 
@@ -75,9 +106,9 @@ flowchart LR
     end
     subgraph backend["backend container (FastAPI)"]
         API["REST API /api/v1<br/>auth · tickets · ml · analytics"]
-        PRED["Predictor<br/>3 TF-IDF + LogisticRegression<br/>pipelines + thresholds"]
+        PRED["Predictor (optional)<br/>3 TF-IDF + LogisticRegression<br/>pipelines + thresholds"]
         TPL["Reply templates"]
-        ART[("model artifacts<br/>*.joblib + SHA256SUMS")]
+        ART[("model artifacts<br/>*.joblib (trained locally) + SHA256SUMS")]
     end
     DB[("PostgreSQL 16<br/>users · tickets · comments")]
 
@@ -101,7 +132,7 @@ backend/
   app/            FastAPI app: routers/, ml/ (predictor, preprocessing), models, schemas, security,
                   responses (templates), demo_data + seed_demo, create_user, prestart
   alembic/        migrations
-  artifacts/      trained models, metrics, thresholds, SHA256SUMS
+  artifacts/      metadata, metrics, thresholds, SHA256SUMS (model binaries: train locally)
   ml_training/    reproducible training pipeline + reports/
   tests/          pytest suite (runs against a real PostgreSQL test database)
 frontend/
@@ -265,17 +296,28 @@ How to read these numbers:
   Treat it as a rough hint.
 - The sentiment figures are measured **on airline tweets**. They say nothing validated about support tickets.
 
-Reproduce from `backend/` (needs `requirements-ml.txt`; the raw data is downloaded, not committed):
+### Training the models yourself
+
+The public release does not include trained models. To train them, first read the dataset licences
+([Datasets and licences](#datasets-and-licences)) and make sure your intended use is permitted; both are
+non-commercial. Then, from `backend/` (needs `requirements-ml.txt`; the raw data is downloaded to
+`ml_training/data/`, which is git-ignored and must not be committed):
 
 ```powershell
-..\.venv\Scripts\python.exe -m ml_training.download_data
+..\.venv\Scripts\python.exe -m pip install -r requirements-ml.txt -c constraints.txt
+..\.venv\Scripts\python.exe -m ml_training.download_data    # pinned revisions, SHA-256 verified
 ..\.venv\Scripts\python.exe -m ml_training.inspect_data > ml_training\reports\data_inspection.txt
 ..\.venv\Scripts\python.exe -m ml_training.train
 ..\.venv\Scripts\python.exe -m ml_training.evaluate
 ..\.venv\Scripts\python.exe -m ml_training.calibrate
+..\.venv\Scripts\python.exe -m ml_training.write_checksums  # record SHA256SUMS so the API will load them
 ```
 
-Retraining writes a new `model_version`. If you retrain, regenerate `artifacts/SHA256SUMS` as well.
+Training writes new `*.joblib` files and a new `model_version` into `backend/artifacts/`, overwriting the
+author's `metadata.json`, `metrics.json` and `thresholds.json`. Your numbers may differ slightly from the
+table above. `write_checksums` must run last: the API refuses model files that don't match `SHA256SUMS`.
+Restart the backend (or rebuild the Docker image) to load them. `*.joblib` is git-ignored; whether you may
+redistribute models you train is your responsibility under the datasets' licences.
 
 ## Datasets and licences
 
@@ -284,9 +326,10 @@ Retraining writes a new `model_version`. If you retrain, regenerate `artifacts/S
 | Category, priority | [Tobi-Bueck/customer-support-tickets](https://huggingface.co/datasets/Tobi-Bueck/customer-support-tickets), file `aa_dataset-tickets-multi-lang-5-2-50-version.csv` (16,338 English rows used) | `ddf1c81a5475992c4fa6752bf1e8b4e31f07bbeb` | **CC BY-NC 4.0** |
 | Sentiment | [osanseviero/twitter-airline-sentiment](https://huggingface.co/datasets/osanseviero/twitter-airline-sentiment), `Tweets.csv` (14,402 rows with annotator confidence ≥ 0.6) | `dec17e9391b767791e3808a655654467605a9d49` | **CC BY-NC-SA 4.0** |
 
-Both licences are **non-commercial**. The trained artifacts in `backend/artifacts/` derive from these datasets,
-so this project and its models must not be used commercially without separate rights to the data. The SA
-(ShareAlike) term applies to adaptations of the sentiment data. File hashes are pinned in
+Both licences are **non-commercial**, with attribution required; CC BY-NC-SA adds a ShareAlike term for
+adaptations. The datasets are not included here, and nothing in this repository grants commercial rights to
+them or to anything derived from them. Whether trained model weights count as adaptations of the data is not
+settled here; that is why the binaries are excluded (see [NOTICE](NOTICE)). File hashes are pinned in
 `ml_training/download_data.py`, and the pipeline refuses files that don't match.
 
 ## Limitations and domain mismatch
@@ -351,14 +394,16 @@ Register customers through the UI (public registration always creates customers)
 Useful commands:
 
 ```powershell
-docker compose logs -f backend        # entrypoint: DB wait, migrations, artifact checksum result
+docker compose logs -f backend        # entrypoint: DB wait, migrations, ML model status
 docker compose exec backend python -m app.seed_demo --status
 docker compose down                   # stop (data kept in the pgdata volume)
 docker compose down -v                # stop and DELETE the database volume
 ```
 
-The models are baked into the backend image. To use different artifacts without rebuilding, uncomment the
-`volumes` entry under `backend` in `docker-compose.yml`, which mounts `./backend/artifacts` read-only.
+The image builds and runs without model binaries: the backend log then shows `ML predictions unavailable`,
+which is expected for the public release. Models you have trained locally (with `SHA256SUMS` regenerated) are
+baked into the image at build time. To use different artifacts without rebuilding, uncomment the `volumes`
+entry under `backend` in `docker-compose.yml`, which mounts `./backend/artifacts` read-only.
 
 **Integration test against the running stack.** This needs the Python dev environment
 ([below](#local-development-setup-windows-powershell)) and an active agent account.
@@ -391,8 +436,10 @@ docker compose exec -T db psql -U csi -d csi -c "UPDATE users SET is_active = fa
 Remove-Item Env:CSI_AGENT_PASSWORD
 ```
 
-A passing run ends with `ALL PASSED` (40 checks against an empty database). Checks on how demo tickets appear
-in the queue run only when demo data is present.
+A passing run ends with `ALL PASSED`. The script reads `/ml/info` first: with models loaded it checks the
+recommendations and accepting them; without models it checks that tickets carry no predictions, that accepting
+recommendations returns `409`, that `/ml/predict` returns `503`, and that manual triage works. Checks on how demo
+tickets appear in the queue run only when demo data is present.
 
 ## Local development setup (Windows PowerShell)
 
@@ -446,7 +493,7 @@ agents and their conversations:
 - They are generated from hand-written scenarios covering all 10 categories, 3 priorities, 3 tones and 4 statuses.
 - They are clearly marked: `source = "demo"`, `demo-seed-…@example.com` emails, names ending "(demo)", a "Demo
   data" badge in the agent UI, and a dashboard banner. Customers never see them.
-- Model recommendations on them are **real model output**. The "agent decisions" are the labels each scenario was
+- Model recommendations on them are **real model output** (none are created when models are not installed). The "agent decisions" are the labels each scenario was
   written with, applied the way a real review would apply them, and never copied from the model.
 - Demo accounts are inactive and have no usable password.
 - The seeder refuses to run twice. `--reset` replaces the demo data, `--remove` deletes it, and `--status` reports
@@ -455,7 +502,8 @@ agents and their conversations:
 ## Testing
 
 ```powershell
-# Backend: 102 tests against PostgreSQL (uses the csi_test database; override with TEST_DATABASE_URL)
+# Backend: 106 tests against PostgreSQL (uses the csi_test database; override with TEST_DATABASE_URL).
+# Without trained models, the 21 tests that need them are skipped.
 cd backend
 ..\.venv\Scripts\python.exe -m pytest
 
@@ -473,11 +521,12 @@ cd ..
 
 The backend suite covers:
 - Auth, ticket CRUD and comments.
-- ML inference: missing artifacts, uncertain flags, overrides.
+- ML inference: uncertain flags, overrides, and running without models (missing, incomplete, modified or
+  unloadable model files).
 - Analytics: hand-calculated expected values, with and without demo data.
 - Demo-data generation and seeding.
 - The permission matrix and token handling.
-- Pinned versions vs. model metadata, artifact checksums, and a migration downgrade/upgrade round trip with
+- Pinned versions vs. model metadata, strict artifact checksums, and a migration downgrade/upgrade round trip with
   `alembic check`.
 
 The integration check compares live API responses with the frontend's TypeScript types.
@@ -500,12 +549,14 @@ The integration check compares live API responses with the frontend's TypeScript
 - [ ] `ENVIRONMENT=production` (set by Compose); the backend starts, which proves the secrets passed validation.
 - [ ] TLS terminates in front of the frontend container; only port 443 is exposed publicly.
 - [ ] `docker compose ps` shows `db` and `backend` healthy and `frontend` running; `docker compose logs backend` shows
-      "migrations are at head" and "model artifacts match SHA256SUMS".
+      "migrations are at head" and either "model artifacts match SHA256SUMS" (models supplied) or
+      "ML predictions unavailable: No trained model files are installed" (no models; expected for this release).
+      Any other "ML predictions unavailable" error means supplied model files were refused.
 - [ ] `GET /api/v1/health` returns `{"status":"ok","database":true}`.
 - [ ] Agent accounts created with strong, unique passwords; no demo credentials on a reachable host.
 - [ ] Demo data **not** seeded (or removed with `python -m app.seed_demo --remove`) unless the deployment is a demo.
 - [ ] Database backups configured for the `pgdata` volume (e.g. scheduled `pg_dump`).
-- [ ] The non-commercial dataset licences are acceptable for the intended use.
+- [ ] If you trained and deployed models: the non-commercial dataset licences permit the intended use.
 - [ ] Integration check passes against the deployed URL (`CSI_WEB=https://…`), run against a non-production
       database, because it creates test records.
 - [ ] Decide whether `/docs` should be reachable publicly; remove that location from `frontend/nginx/default.conf` if not.
@@ -517,3 +568,9 @@ The integration check compares live API responses with the frontend's TypeScript
 | ![Agent triage](docs/screenshots/agent-triage.png) **Agent triage:** recommendations with confidence, threshold and uncertain flags beside the agent's final decision | ![Customer view](docs/screenshots/customer-ticket.png) **Customer view:** final values only, no model output |
 | ![Agent queue](docs/screenshots/agent-queue.png) **Queue:** filters and suggested vs final values | ![Demo ticket](docs/screenshots/agent-ticket-demo.png) **Synthetic demo ticket**, clearly labelled |
 | ![Dashboard dark mode](docs/screenshots/dashboard-dark.png) **Dashboard, dark mode** | ![Mobile queue](docs/screenshots/queue-mobile.png) **Queue on mobile** |
+
+## Licence
+
+The original source code is released under the [MIT License](LICENSE), copyright 2026 Karthik Putta.
+The MIT License does not cover the third-party datasets or model artifacts derived from them; see
+[NOTICE](NOTICE) for dataset attribution, licence links and the status of the trained models.

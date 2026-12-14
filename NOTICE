@@ -1,0 +1,81 @@
+Customer Support Intelligence Platform
+Copyright (c) 2026 Karthik Putta
+
+SCOPE OF THE MIT LICENCE
+------------------------
+The original application source code in this repository (backend, frontend,
+training scripts, tests, Docker configuration and documentation written for
+this project) is licensed under the MIT License (see LICENSE).
+
+The MIT License does NOT apply to:
+  * the third-party datasets listed below, which are not included in this
+    repository and remain under their own licences; or
+  * model artifacts trained on those datasets (for example the files
+    category.joblib, priority.joblib and sentiment.joblib that the training
+    scripts produce), or any other material derived from the datasets.
+
+THIRD-PARTY DATASETS
+--------------------
+The training scripts in backend/ml_training/ download and use the following
+datasets. They are not redistributed here.
+
+1. Tobi-Bueck/customer-support-tickets
+   Source:   https://huggingface.co/datasets/Tobi-Bueck/customer-support-tickets
+   File:     aa_dataset-tickets-multi-lang-5-2-50-version.csv
+   Revision: ddf1c81a5475992c4fa6752bf1e8b4e31f07bbeb
+   Author:   Tobi-Bueck (Hugging Face user)
+   Licence:  Creative Commons Attribution-NonCommercial 4.0 International
+             (CC BY-NC 4.0)
+             https://creativecommons.org/licenses/by-nc/4.0/
+   Used for: ticket category and priority models.
+   Changes made by the training scripts: kept English rows only, mapped the
+   dataset's priority values to low/medium/high ("critical" becomes "high"),
+   removed duplicate texts (dropping those whose copies had conflicting
+   labels) and grouped near-duplicates for the train/test split.
+
+2. osanseviero/twitter-airline-sentiment
+   Source:   https://huggingface.co/datasets/osanseviero/twitter-airline-sentiment
+   File:     Tweets.csv
+   Revision: dec17e9391b767791e3808a655654467605a9d49
+   Author:   osanseviero (Hugging Face user), who republished the
+             "Twitter US Airline Sentiment" data
+   Licence:  Creative Commons Attribution-NonCommercial-ShareAlike 4.0
+             International (CC BY-NC-SA 4.0)
+             https://creativecommons.org/licenses/by-nc-sa/4.0/
+   Used for: the experimental sentiment model.
+   Changes made by the training scripts: kept rows with annotator confidence
+   of at least 0.6, removed duplicate texts (dropping those whose copies had
+   conflicting labels) and grouped near-duplicates for the train/test split.
+
+Both datasets carry non-commercial licence terms. Anyone who downloads them,
+including through the scripts in this repository, is responsible for
+complying with their licences. Nothing in this repository grants any right to
+use the datasets, or material derived from them, for commercial purposes.
+
+TRAINED MODEL BINARIES
+----------------------
+Trained model binaries are excluded from this public release pending
+clarification of the redistribution rights that apply to models trained on
+the datasets above. This exclusion is a precaution. It is not a statement that
+the model weights are, or are not, adaptations of the datasets under the
+Creative Commons licences; that question is not settled here.
+
+Without the model binaries the application runs normally for ticket
+management and reports that ML recommendations are unavailable. Developers
+may train models themselves from the datasets, subject to the datasets'
+licences (see README.md, "ML pipeline and evaluation").
+
+DATASET-DERIVED INFORMATION IN THIS REPOSITORY
+----------------------------------------------
+The following files describe the author's own training run on these datasets
+and are included for documentation and reproducibility:
+
+  * backend/artifacts/metadata.json, metrics.json, thresholds.json and
+    SHA256SUMS (label names, evaluation metrics, uncertainty thresholds and
+    checksums of the author's artifacts);
+  * backend/ml_training/reports/ (aggregate statistics, evaluation and
+    calibration reports; sample rows from the datasets have been removed).
+
+These files contain label names, counts and summary statistics rather than
+dataset records. They are attributed to the datasets above and are not
+offered under the MIT License.
